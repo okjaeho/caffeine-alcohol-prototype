@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta name="janjan-build" content="2026-12-04T03:43:16Z">
+<meta name="janjan-build" content="2026-12-04T08:49:37Z">
 <title>잔잔</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2417,7 +2417,7 @@ function favList() {
 
 const HERO = '<div class="hero" aria-hidden="true" data-in><span class="hb"><i class="hl caf" data-fill="350" style="height:62%"></i></span><span class="hb sm"><i class="hl alc" data-fill="350" style="height:40%"></i></span></div>';
 const TAGLINE = ['마시기 전에,<br>오늘 얼마나 남았는지<br>알려드릴게요', '커피 한 잔, 술 한 잔이 내 몸에 얼마나 쌓였는지 보여 주고, 멈출 때를 먼저 알려 드려요.'];
-const APK = {url:'janjan.apk', file:'잔잔.apk', mb:'4.3'};   // 안드로이드 앱 파일 (앱/janjan-debug.apk 를 배포할 때 같이 올려요)
+const APK = {url:'janjan.apk', file:'잔잔.apk', mb:'4.2'};   // 안드로이드 앱 파일 (앱/janjan-debug.apk 를 배포할 때 같이 올려요)
 const GATE_KEY = 'jango.gate';   // 시작 페이지에서 "웹으로 계속하기"를 고른 적 있으면 다음부터 바로 로그인 화면
 // 시작 페이지는 웹에서 처음 왔을 때만: 앱(APK) 안, 홈 화면에 추가한 웹앱, 로그인하고 막 돌아온 때는 건너뛰어요
 function gateOn() {
@@ -2963,6 +2963,7 @@ function vMe() {
       <button class="li" data-a="mine-me">내가 만든 음료·술<span class="li-n">${S.mine.length}개</span>${I.chev}</button>
       ${AUTH_ON && (studyInv || S.study) ? `<button class="li" data-a="study-hub">사용자 테스트<span class="li-n">${studyLabel()}</span>${I.chev}</button>` : ''}
       ${labOn ? `<button class="li" data-a="scale-open">잔 받침 (실험)<span class="li-n">${SC.conn ? '연결됨' : ''}</span>${I.chev}</button>` : ''}
+      ${!window.JanjanNative && /Android/i.test(navigator.userAgent) ? `<button class="li" data-a="gate-apk">Android 앱 받기<span class="li-n">${APK.mb}MB</span>${I.chev}</button>` : ''}
       <button class="li" data-a="patch-open">업데이트 소식<span class="li-n">${patchNew() ? '<b class="new-dot">새 소식</b>' : PATCH[0].d}</span>${I.chev}</button>
       <button class="li" data-a="${hasDemo ? 'unseed' : 'seed'}">${hasDemo ? '예시 기록 지우기' : '예시 기록 넣기'}${I.chev}</button>
       <button class="li danger" data-a="reset">모든 데이터 지우기${I.chev}</button></div>
@@ -3947,6 +3948,7 @@ Object.assign(ACT, {
    업데이트 소식 (패치 노트) — 배포할 때마다 맨 위에 한 묶음씩 추가해요. id가 바뀌면 내 기준에 '새 소식'이 떠요.
    ========================================================= */
 const PATCH = [
+  {id:'2026-12-04', d:'12월 4일', t:'앱 받기', items:['내 정보에서 Android 앱을 받을 수 있어요. 처음 화면을 지나친 뒤에도 언제든 받을 수 있어요.']},
   {id:'2026-11-21', d:'11월 21일', t:'Android 앱, 방울 개수', items:[
     '처음 들어오면 Android 앱을 받을지, 웹으로 바로 쓸지 고를 수 있어요. iOS 앱은 준비 중이에요.',
     'Android 앱은 한 번 설치하면 새 기능이 저절로 들어와요. 다시 설치하지 않아도 돼요.',
