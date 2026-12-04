@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta name="janjan-build" content="2026-11-21T11:27:03Z">
+<meta name="janjan-build" content="2026-12-04T02:42:35Z">
 <title>잔잔</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -558,16 +558,29 @@ button,label,.row,.tab,.qchip,.tile,.opt,.li{-webkit-touch-callout:none;-webkit-
 .tl-dot.gs{background:var(--bg);border:2px dashed var(--alc);box-sizing:border-box}
 .tl-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin:10px 0 0;font-variant-numeric:tabular-nums}
 .tl{position:relative;margin-top:4px}
-.tl::before{content:'';position:absolute;left:59px;top:24px;bottom:24px;width:2px;background:var(--fill-2)}
-.tl-row{display:grid;grid-template-columns:44px 12px 1fr auto;align-items:center;column-gap:10px;width:100%;padding:12px 0;background:none;border:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.tl::before{content:'';position:absolute;left:64px;top:34px;bottom:20px;width:2px;background:var(--fill-2)}
+.tl-row{display:grid;grid-template-columns:44px 22px 1fr auto;align-items:center;column-gap:10px;width:100%;min-height:68px;padding:14px 0;background:none;border:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
 .tl-t{font-size:13px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
-.tl-m{position:relative;z-index:1;width:12px;height:12px;border-radius:50%;background:var(--alc)}
-.tl-i.est .tl-m{background:var(--bg);border:2px solid var(--alc);box-sizing:border-box}
+.tl-m{position:relative;z-index:1;justify-self:center;width:var(--m,12px);height:var(--m,12px);border-radius:50%;background:var(--alc);box-shadow:0 0 0 4px var(--bg)}
+.tl-i.fast .tl-m{background:var(--danger)}
+.tl-t small{display:block;font-size:11px;font-weight:700;color:var(--alc);margin-top:2px}
+.tl-i.fast .tl-t small{color:var(--danger)}
+.tl-b em.fast{color:var(--danger);background:var(--danger-soft)}
+.tl-i.est .tl-m{background:var(--bg);border:3px solid var(--alc);box-sizing:border-box}
 .tl-b b{display:block;font-size:16px;font-weight:700}
 .tl-b em{font-style:normal;font-size:12px;font-weight:700;color:var(--alc);background:var(--alc-soft);padding:2px 7px;border-radius:8px;margin-left:6px;vertical-align:2px}
 .tl-b small{display:block;font-size:13px;color:var(--ink-3);margin-top:2px}
-.tl-e{font-size:13px;font-weight:700;color:var(--accent)}
-.tl-fix{margin:0 0 12px 66px}
+.tl-e{font-size:14px;font-weight:700;color:var(--accent);background:var(--fill);padding:9px 14px;border-radius:999px}
+.tl-gap,.tl-now{display:grid;grid-template-columns:44px 22px 1fr;align-items:center;column-gap:10px;font-size:12px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.tl-gap{height:var(--h,16px)}
+.tl-now{padding:6px 0}
+.tl-batch{margin:14px 0 4px;padding:16px;border-radius:18px;background:var(--alc-soft)}
+.tl-batch b{display:block;font-size:15px}
+.tl-batch p{font-size:13px;color:var(--ink-2);margin:2px 0 12px}
+.tl-batch .chips{margin:0}
+.tl-batch .chip{background:var(--bg);height:44px;padding:0 16px;font-size:15px}
+.tl-now .tl-m{--m:14px;background:var(--bg);border:2px solid var(--ink-3);box-sizing:border-box}
+.tl-fix{margin:0 0 12px 86px}
 .tl-day{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:28px}
 .tl-day b{font-size:17px}
 /* 사용자 테스트 */
@@ -4038,6 +4051,12 @@ if (/[?&]lab(=|&|$)/.test(location.search)) {
   history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
 }
 const DOT_SVC = '0000fff0-0000-1000-8000-00805f9b34fb', DOT_NTF = '0000fff1-0000-1000-8000-00805f9b34fb', DOT_CMD = '0000fff2-0000-1000-8000-00805f9b34fb';
+// 2026-11-26 실제 저울(이 PC)로 확인: 연결 유지 신호가 없으면 7초쯤 뒤 저울이 끊고, 8초마다 보내면 3분 가까이 한 번도 안 끊겨요.
+// 바이트는 Decenza(Kulitorum/Decenza timemorescale.cpp)가 공식 앱 블루투스 기록(HCI snoop)에서 뽑은 값 그대로예요
+const scHex = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
+const SC_INIT = ['A55A02130000000000', 'A55A02080000000000', 'A55A02050000000000', 'A55A02020000000000', 'A55A02060000000000', 'A55A020C0000000000'].map(scHex);
+const SC_POLL = ['A55A02080000000000', 'A55A0308000201000025'].map(scHex), SC_KEEP = 5000;   // 공식 앱은 10~15초, 끊김 여유를 두고 5초
+const SC_TARE = [0x03, 0x0D];   // 영점: 저울이 이 값을 기억해요(꺼졌다 켜져도 남을 수 있어요)
 const SC_EMPTY = 5, SC_MIN = 2, SC_WIN = 1200, SC_TOL = 1, SC_MERGE = 20 * MIN;
 const SC_HEAVY = 200;   // 잔+음료가 이보다 무거우면 큰 잔(하이볼잔·맥주잔), 가벼우면 소주잔
 const SC_GAP = 3000;   // 무게가 이만큼 안 들어오면(연결 끊김·화면 꺼짐) 그동안 잔을 들었던 걸로 봐요
@@ -4164,19 +4183,27 @@ function scUnguess(r) {   // 추정한 원샷을 빼요. 다 빠지면 기록을
     g:r1((r.g || 0) * k), alc:r1((r.alc || 0) * k), caf:r1((r.caf || 0) * k), mg:r1((r.mg || 0) * k)});
   r.sub = scSub(r); return true;
 }
-function scTimeline(recs, o = {}) {   // 시간 축: 위는 모금마다 점(가로), 아래는 잔 묶음마다 한 줄(누르면 음료를 고르거나 바꿔요)
-  if (!recs.length) return '';
-  const rs = [...recs].sort((a, b) => a.t - b.t), t0 = rs[0].t, t1 = Math.max(o.now || 0, ...rs.map(r => r.tEnd || r.t)), span = Math.max(t1 - t0, 30 * MIN);
-  const dots = rs.flatMap(r => (r.sips || [[r.t, r.ml]]).map(([t, ml, gs]) => `<i class="tl-dot${gs ? ' gs' : r.est ? ' est' : ''}" style="left:${((t - t0) / span * 100).toFixed(1)}%;--s:${Math.round(Math.min(16, 7 + ml / 10))}px"></i>`)).join('');
+function scTimeline(recs, o = {}) {   // 시간 축(세로 한 줄): 위에서 아래로 잔마다 한 줄. 점 크기 = 마신 양, 잔 사이 간격 = 실제로 쉰 시간,
+  if (!recs.length) return '';         // 시각 아래 'N잔째' = 소주잔으로 센 누적, 1시간에 4잔 넘는 속도면 빨갛게. 추정이 있으면 위에서 한 번에 정해요
+  const rs = [...recs].sort((a, b) => a.t - b.t), est = rs.filter(r => r.est);
+  let prev = 0, cum = 0;
   const rows = rs.map(r => {
     const open = o.sel === r.id, n = (r.sips || []).length, gs = scGuessN(r), long = (r.tEnd || r.t) - r.t >= MIN;
+    const gm = prev ? (r.t - prev) / MIN : 0;
+    const gap = prev ? `<div class="tl-gap" style="--h:${Math.round(Math.max(8, Math.min(120, gm * 1.4)))}px" aria-hidden="true"><span></span><span></span><span>${gm >= 10 ? scGapTxt(r.t - prev) + ' 쉼' : ''}</span></div>` : '';
+    prev = Math.max(prev, r.tEnd || r.t); cum += r.alc || 0;
+    const hour = rs.filter(x => x.t > r.t - H && x.t <= r.t).reduce((a, x) => a + (x.alc || 0), 0) / SOJU_G, fast = hour >= 4;
     const fix = open ? `<div class="chips tl-fix">${SC_FIX.map(([nm]) => `<button class="chip" data-a="sc-fix" data-id="${r.id}" data-v="${esc(nm)}" aria-pressed="${!r.est && r.name === nm}">${esc(nm)}</button>`).join('')}<button class="chip" data-a="sc-fixpick" data-id="${r.id}">다른 음료…</button>${gs ? `<button class="chip" data-a="sc-ungs" data-id="${r.id}">원샷 추정 빼기</button>` : ''}</div>` : '';
-    return `<div class="tl-i${r.est ? ' est' : ''}"><button class="tl-row" data-a="sc-sel" data-id="${r.id}" aria-expanded="${open}"><span class="tl-t">${hm(r.t)}</span><span class="tl-m"></span>` +
-      `<span class="tl-b"><b>${esc(r.name)}${r.est ? '<em>추정</em>' : ''}</b><small>${r.ml}ml${n > 1 ? ` · ${n}모금` : ''}${gs ? ` · 원샷 추정 ${gs}번` : ''}${long ? ` · ${hm(r.tEnd)}까지` : ''}${r.alc > 0 ? ` · 알코올 ${fmt1(r.alc)}g` : ''}${r.caf > 0 ? ` · 카페인 ${Math.round(r.caf)}mg` : ''}</small></span>` +
+    return gap + `<div class="tl-i${r.est ? ' est' : ''}${fast ? ' fast' : ''}"><button class="tl-row" data-a="sc-sel" data-id="${r.id}" aria-expanded="${open}"><span class="tl-t">${hm(r.t)}${cum > 0 ? `<small>${fmt1(cum / SOJU_G)}잔째</small>` : ''}</span><span class="tl-m" style="--m:${Math.round(Math.max(10, Math.min(22, 8 + r.ml / 20)))}px"></span>` +
+      `<span class="tl-b"><b>${esc(r.name)}${r.est ? '<em>추정</em>' : ''}${fast ? '<em class="fast">빠름</em>' : ''}</b><small>${r.ml}ml${n > 1 ? ` · ${n}모금` : ''}${gs ? ` · 원샷 추정 ${gs}번` : ''}${long ? ` · ${hm(r.tEnd)}까지` : ''}${r.alc > 0 ? ` · 알코올 ${fmt1(r.alc)}g` : ''}${r.caf > 0 ? ` · 카페인 ${Math.round(r.caf)}mg` : ''}</small></span>` +
       `<span class="tl-e">${r.est ? '고르기' : '바꾸기'}</span></button>${fix}</div>`;
   }).join('');
-  return `<div class="tl-axis" aria-hidden="true">${dots}</div><div class="tl-ends"><span>${hm(t0)}</span><span>${o.now ? '지금' : hm(t1)}</span></div><div class="tl">${rows}</div>`;
+  const day = est.length ? dayKey(est[0].t) : '';
+  const batch = est.length >= 2 && o.batch !== false ? `<div class="tl-batch"><b>추정 ${est.length}잔, 한 번에 정하기</b><p>대부분 같은 술이었다면 한 번만 누르세요. 다른 잔만 아래에서 따로 바꾸면 돼요.</p><div class="chips">${SC_FIX.slice(0, 4).map(([nm]) => `<button class="chip" data-a="sc-fixall" data-day="${day}" data-v="${esc(nm)}">전부 ${esc(nm)}</button>`).join('')}</div></div>` : '';
+  const nowRow = o.now ? `<div class="tl-gap" style="--h:${Math.round(Math.max(8, Math.min(120, (o.now - prev) / MIN * 1.4)))}px" aria-hidden="true"><span></span><span></span><span></span></div><div class="tl-now"><span>${hm(o.now)}</span><span class="tl-m"></span><span>지금${o.now - prev >= MIN ? ` · 마지막 잔 뒤 ${scGapTxt(o.now - prev)}` : ''}</span></div>` : '';
+  return batch + `<div class="tl">${rows}${nowRow}</div>`;
 }
+function scGapTxt(ms) { const m = Math.round(ms / MIN); return m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`; }
 const scPending = now => S.records.filter(r => r.scale && r.est && !r.demo && now - r.t < 7 * DAY && dayKey(r.t) !== dayKey(now));
 function scCard() {   // 다음 날 홈: 추정으로 남은 잔 받침 기록 확인 (실험 기기에서만)
   if (!labOn) return '';
@@ -4193,12 +4220,19 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !SC.conn) return;
   scWake(true);
   if (SC.conn === 'retry' && SC.dev) scRetry(SC.dev, true);   // 화면을 다시 켜면 바로 다시 붙어 봐요
+  if (SC.conn === 'ble') scPoll();   // 창이 가려져 있던 동안 늦어진 연결 유지 신호를 바로 보내요
 });
 function scFrame(op, id, data) {   // 명령 묶음: A5 5A 종류 번호 길이 내용 CRC16(IBM)
   const p = [0xA5, 0x5A, op, id, (data.length >> 8) & 255, data.length & 255, ...data];
   let c = 0xFFFF; for (const x of p) { c ^= x; for (let j = 0; j < 8; j++) c = c & 1 ? (c >> 1) ^ 0xA001 : c >> 1; }
   return new Uint8Array([...p, (c >> 8) & 255, c & 255]);
 }
+async function scSend(b) { try { if (SC.cmd) await SC.cmd.writeValueWithoutResponse(b); } catch (e) {} }
+function scKeep(on) {   // 연결된 동안 8초마다 '살아 있어' 신호
+  clearInterval(SC.keepT); SC.keepT = 0;
+  if (on) { scPoll(); SC.keepT = setInterval(scPoll, SC_KEEP); }   // 초기화 끝나자마자 한 번, 그 뒤로 5초마다
+}
+async function scPoll() { if (SC.conn !== 'ble' || !SC.cmd || SC.polling) return; SC.polling = true; for (const b of SC_POLL) { await scSend(b); await pause(100); } SC.polling = false; }
 async function scCmd(op, id, data) { try { if (SC.cmd) await SC.cmd.writeValueWithoutResponse(scFrame(op, id, data)); } catch (e) {} }
 function scParse(chunk) {   // 알림이 잘려 와도 이어 붙여서 읽어요
   const b = new Uint8Array(SC.raw.length + chunk.length); b.set(SC.raw); b.set(chunk, SC.raw.length);
@@ -4237,15 +4271,16 @@ async function scLink(dev) {   // 저울에 붙고 무게 알림을 켜요. 처�
     SC.cmd = cmd; SC.conn = 'ble'; SC.raw = new Uint8Array(0); SC.hint = false;
     ntf.addEventListener('characteristicvaluechanged', scNtf);   // 같은 함수라 다시 붙여도 한 번만 받아요
     await ntf.startNotifications();
-    await pause(500); await scCmd(0x03, 0x06, [0x00]);   // 단위: g
-    await pause(200); await scCmd(0x03, 0x08, [0x01, 0x00]);   // 기본 측정 모드
-    await pause(200); await scCmd(0x03, 0x0D, []);   // 연결 확인 신호 (GaggiMate가 실제 저울에서 잡은 바이트와 같음: a55a030d000064d1)
+    await pause(300);
+    for (let r = 0; r < 2; r++) { for (const b of SC_INIT) { await scSend(b); await pause(150); } await pause(300); }   // 공식 앱과 같은 초기화를 두 번
+    // 03 0D 는 '영점'이라 연결할 때 보내지 않아요(잔이 올라간 채 0g이 돼 버려요). 단위 명령도 빼고 PC에서 3분 버틴 순서 그대로 보내요
+    SC.linkAt = Date.now(); scKeep(true);
     return true;
   } catch (e) { scLog('연결 실패: ' + ((e && e.message) || e)); return false; }
 }
 function scLost(dev) {   // 저울 연결이 끊겼어요: 잔 상태는 기억한 채로 다시 붙어 봐요
   if (SC.dev !== dev) return;   // 직접 끊었어요
-  SC.cmd = null; SC.conn = 'retry'; SC.retry = 0; if (SC.base != null) SC.gap = true;
+  scKeep(false); SC.cmd = null; SC.drops = (SC.drops || 0) + 1; SC.lastUp = SC.linkAt ? Math.round((Date.now() - SC.linkAt) / 1000) : 0; SC.conn = 'retry'; SC.retry = 0; if (SC.base != null) SC.gap = true;
   SC.msg = '저울 연결이 끊겼어요. 다시 연결하는 중이에요…'; scLog('연결 끊김'); scPaint(true); scRetry(dev);
 }
 function scRetry(dev, soon) {
@@ -4260,10 +4295,10 @@ function scRetry(dev, soon) {
   }, soon ? 300 : SC_BACK[Math.min(SC.retry, SC_BACK.length - 1)] * 1000);
 }
 function scOff() {
-  clearInterval(SC.simT); SC.simT = 0; clearTimeout(SC.retryT);
+  clearInterval(SC.simT); SC.simT = 0; clearTimeout(SC.retryT); scKeep(false);
   const d = SC.dev; SC.dev = null;
   if (d && d.gatt.connected) { try { d.gatt.disconnect(); } catch (e) {} }
-  Object.assign(SC, {conn:null, cmd:null, w:null, buf:[], st:null, base:null, full:null, lo:null, seenEmpty:false, away:false, gap:false, feedAt:0, retry:0, hint:false, gotAt:0}); scWake(false);
+  Object.assign(SC, {conn:null, cmd:null, w:null, buf:[], st:null, base:null, full:null, lo:null, seenEmpty:false, away:false, gap:false, feedAt:0, retry:0, hint:false, gotAt:0, drops:0, lastUp:0, linkAt:0, polling:false}); scWake(false);
 }
 function scSim() {   // 가상 저울: 저울 없이 흐름을 시험해요
   scOff(); SC.conn = 'sim'; SC.sim = 0; SC.simGap = 0; SC.msg = '가상 저울이에요. 아래 버튼으로 시험해 보세요'; scWake(true);
@@ -4296,8 +4331,11 @@ STEPS.scale = {
         <p class="scale-msg">${esc(SC.msg || '')}</p>
         <p class="scale-wt">저울 ${SC.w == null ? '–' : fmt1(Math.max(0, SC.w))}g${SC.full != null ? ` · ${SC.full >= SC_HEAVY ? '큰 잔' : '작은 잔'}${dk ? '' : ` → ${SC.full >= SC_HEAVY ? SC_EST.heavy.name : SC_EST.light.name}로 추정`}` : ''}${SC.lo != null && scSmall() && SC.seenEmpty ? ` · 빈 잔 ${fmt1(SC.lo)}g` : ''}</p>
         ${SC.base != null && scSmall() && !SC.seenEmpty ? '<p class="disc">빈 잔일 때 한 번 올려 두면, 잔을 든 채로 원샷하고 바로 받아도 알아봐요.</p>' : ''}
+        ${SC.conn === 'ble' && SC.w != null && SC.w < -SC_EMPTY ? '<p class="scale-warn">저울 숫자가 마이너스예요. 잔이 올라간 채로 영점이 잡혀 있어서 그래요. 저울을 비우고 아래 ‘영점 맞추기’를 눌러 주세요.</p>' : ''}
+        ${SC.drops ? `<p class="disc">연결 끊김 ${SC.drops}번 · 마지막은 ${SC.lastUp}초 연결된 뒤에 끊겼어요</p>` : ''}
         ${SC.hint ? '<p class="disc">무게가 안 들어오면: 안드로이드 설정 → 블루투스에서 저울을 먼저 페어링한 뒤 다시 연결해 주세요.</p>' : ''}</div>
       ${SC.conn === 'sim' ? `<div class="chips" style="justify-content:center;margin-top:16px">${[['small', '빈 소주잔 올리기'], ['big', '빈 하이볼잔 올리기'], ['pour', '따르기'], ['sip', '한 모금 마시기'], ['shot', '원샷하고 바로 받기'], ['swap', '잔 바꾸기'], ['ice', '얼음 넣기'], ['lift', '잔 들기'], ['gap', '무게 5초 끊김']].map(([v, t]) => `<button class="chip" data-a="sc-sv" data-v="${v}">${t}</button>`).join('')}</div>` : ''}
+      ${SC.conn === 'ble' ? '<button class="txt-btn" data-a="sc-tare">영점 맞추기 (저울을 비우고)</button>' : ''}
       <button class="txt-btn" data-a="sc-off">연결 끊기</button>`;
     const pend = scPending(now).length;
     return {html: bar({}) + head('잔 받침', off ? '저울 위에 잔을 두면 줄어든 무게만큼 마신 걸로 기록해요. 음료를 먼저 골라 주세요.' : '잔을 올려 두기만 하면 돼요. 마신 만큼 저절로 기록하고, 음료를 안 골랐으면 잔 무게로 먼저 추정해 둬요. 뭐였는지는 나중에 골라도 돼요.', '실험') +
@@ -4312,7 +4350,6 @@ STEPS.scale = {
     const groups = days.map(k => {
       const rs = S.records.filter(r => r.scale && !r.demo && dayKey(r.t) === k), dt = new Date(dayStart(k)), n = rs.filter(r => r.est).length;
       return `<div class="tl-day"><b>${dt.getMonth() + 1}월 ${dt.getDate()}일 ${WD[dt.getDay()]}요일 밤</b><small class="li-n">추정 ${n}개</small></div>
-        <div class="chips" style="margin-top:10px">${SC_FIX.slice(0, 4).map(([nm]) => `<button class="chip" data-a="sc-fixall" data-day="${k}" data-v="${esc(nm)}">추정 모두 ${esc(nm)}</button>`).join('')}</div>
         ${scTimeline(rs, {sel:d.sel})}`;
     }).join('');
     return {html: bar({}) + head('뭐 마셨어요?', '잔 받침이 잔 무게로 추정해 둔 기록이에요. 눌러서 고르면 알코올 양을 다시 계산해요.', '잔 받침') + groups};
@@ -4360,6 +4397,7 @@ Object.assign(ACT, {
     d.forRec = null; d.sel = null; goBack();
   },
   'sc-ble': () => scBle(),
+  'sc-tare': async () => { if (SC.w != null && SC.w > 30 && !confirm('저울에 뭔가 올라가 있어요(' + fmt1(SC.w) + 'g). 그대로 영점을 맞추면 그 무게가 0g이 돼요. 계속할까요?')) return; await scCmd(...SC_TARE, []); SC.buf = []; SC.st = null; toast('영점을 맞췄어요'); },
   'sc-sim': () => scSim(),
   'sc-off': () => { scOff(); SC.msg = ''; scPaint(true); },
   'sc-sv': el => {   // 가상 저울: 소주잔 빈 잔 70g·가득 115g / 하이볼잔 빈 잔 320g·가득 570g
