@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta name="janjan-build" content="2026-12-04T02:42:35Z">
+<meta name="janjan-build" content="2026-12-04T03:43:16Z">
 <title>잔잔</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4050,6 +4050,7 @@ if (/[?&]lab(=|&|$)/.test(location.search)) {
   const q = new URLSearchParams(location.search); q.delete('lab');
   history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
 }
+if (window.JanjanNative && window.JanjanNative.scale) labOn = true;   // 앱(APK)은 주소에 ?lab 을 붙일 수 없어서, 저울 연결이 든 앱이면 잔 받침을 보여요
 const DOT_SVC = '0000fff0-0000-1000-8000-00805f9b34fb', DOT_NTF = '0000fff1-0000-1000-8000-00805f9b34fb', DOT_CMD = '0000fff2-0000-1000-8000-00805f9b34fb';
 // 2026-11-26 실제 저울(이 PC)로 확인: 연결 유지 신호가 없으면 7초쯤 뒤 저울이 끊고, 8초마다 보내면 3분 가까이 한 번도 안 끊겨요.
 // 바이트는 Decenza(Kulitorum/Decenza timemorescale.cpp)가 공식 앱 블루투스 기록(HCI snoop)에서 뽑은 값 그대로예요
@@ -4085,9 +4086,14 @@ function scDrinks() {   // 고를 수 있는 음료: 최근 마신 것(양을 �
   return out.slice(0, 10);
 }
 const scDensity = dk => 1 - (dk.alcMl / ETH) * (1 - ETH);   // 술은 물보다 조금 가벼워요
-function scLog(text) { SC.log.unshift({t:Date.now(), text}); SC.log = SC.log.slice(0, 6); }
-function scFeed(w) {   // 저울 무게가 들어올 때마다
-  const now = Date.now();
+function scLog(text) { SC.log.unshift({t:scNow(), text}); SC.log = SC.log.slice(0, 6); }
+const scNow = () => SC.clock || Date.now();   // 지금 판정 중인 무게의 시각 (앱에서 밀린 무게를 다시 넣을 때는 그 무게가 온 시각)
+function scFeed(w, t = Date.now()) {   // 저울 무게가 들어올 때마다. t: 무게가 온 시각 (앱이 뒤에 있던 동안 쌓인 무게를 원래 시각으로 다시 넣어요)
+  SC.clock = t;
+  try { scFeedAt(w, t); } finally { SC.clock = 0; }
+  scPaint();
+}
+function scFeedAt(w, now) {
   if (SC.feedAt && now - SC.feedAt > SC_GAP && SC.base != null) {   // 무게가 끊겼다 다시 들어와요: 그동안 무슨 일이 있었는지 몰라요
     if (!SC.gap) scLog(`무게가 ${Math.round((now - SC.feedAt) / 1000)}초 동안 안 들어왔어요`);
     SC.gap = true; SC.buf = []; SC.st = null;
@@ -4099,7 +4105,6 @@ function scFeed(w) {   // 저울 무게가 들어올 때마다
     const ws = SC.buf.map(x => x[1]), lo = Math.min(...ws), hi = Math.max(...ws);
     if (hi - lo <= SC_TOL) scStable((lo + hi) / 2);
   }
-  scPaint();
 }
 const scSmall = () => (SC.full != null ? SC.full : SC.base) < SC_HEAVY;
 function scGlass(v, swap) {   // 새 잔: 처음 올렸거나 다른 잔으로 바꿨어요
@@ -4116,9 +4121,9 @@ function scSwapped(v) {   // 들었다 놓은 잔이 같은 잔이 아닌지: �
 function scStable(v) {   // 무게가 멈췄을 때: 앞의 안정된 무게와 비교
   if (SC.st != null && Math.abs(v - SC.st) <= SC_TOL) return;
   SC.st = v;
-  if (v < SC_EMPTY) { if (SC.base != null) { if (!SC.away) SC.awayAt = Date.now(); SC.away = true; SC.msg = '잔을 들었어요'; } return; }
+  if (v < SC_EMPTY) { if (SC.base != null) { if (!SC.away) SC.awayAt = scNow(); SC.away = true; SC.msg = '잔을 들었어요'; } return; }
   if (SC.base == null) { scGlass(v, false); return; }
-  const lifted = SC.away || SC.gap, long = SC.gap || (SC.away && Date.now() - SC.awayAt >= SC_SHOT_MS);
+  const lifted = SC.away || SC.gap, long = SC.gap || (SC.away && scNow() - SC.awayAt >= SC_SHOT_MS);
   SC.away = false; SC.gap = false;
   if (lifted && scSwapped(v)) { scGlass(v, true); return; }
   const d = v - SC.base, left = SC.base - SC.lo;   // left: 들기 전에 잔에 남아 있던 양 (가장 가벼웠던 때를 빈 잔으로 봐요)
@@ -4140,7 +4145,7 @@ function scDrinkEvent(g, guess) {   // g만큼 줄었어요(마심). guess: 저�
   const off = alcInfo().disabled;
   if (!SC.drink && off) { SC.msg = `${fmt1(g)}g 줄었어요. 음료를 먼저 골라 주세요`; scLog(`${fmt1(g)}g 줄었지만 음료를 안 골라 기록 안 함`); scPaint(true); return null; }
   const dk = SC.drink || (SC.full != null && SC.full >= SC_HEAVY ? SC_EST.heavy : SC_EST.light);   // 안 골랐으면 잔 무게로 추정
-  const ml = g / scDensity(dk), alc = ml * dk.alcMl, caf = ml * dk.cafMl, now = Date.now();
+  const ml = g / scDensity(dk), alc = ml * dk.alcMl, caf = ml * dk.cafMl, now = scNow();
   SC.total.ml += ml; SC.total.alc += alc; SC.total.caf += caf;
   const sip = guess ? [now, Math.round(ml), 1] : [now, Math.round(ml)];
   if (!guess) scLog(`마심 ${Math.round(ml)}ml`);
@@ -4295,10 +4300,98 @@ function scRetry(dev, soon) {
   }, soon ? 300 : SC_BACK[Math.min(SC.retry, SC_BACK.length - 1)] * 1000);
 }
 function scOff() {
+  if (SC.nat) { SC.nat = false; const N = scNat(); if (N) N.disconnect().catch(() => {}); }
+  SC.natLast = null; SC.found = null; SC.natBusy = false;
   clearInterval(SC.simT); SC.simT = 0; clearTimeout(SC.retryT); scKeep(false);
   const d = SC.dev; SC.dev = null;
   if (d && d.gatt.connected) { try { d.gatt.disconnect(); } catch (e) {} }
   Object.assign(SC, {conn:null, cmd:null, w:null, buf:[], st:null, base:null, full:null, lo:null, seenEmpty:false, away:false, gap:false, feedAt:0, retry:0, hint:false, gotAt:0, drops:0, lastUp:0, linkAt:0, polling:false}); scWake(false);
+}
+/* 앱(APK) 안에서는 네이티브 연결을 써요 (앱/native/ScaleService.java). 포그라운드 서비스가 연결을 붙잡고
+   5초마다 연결 유지 신호·끊기면 다시 붙기를 네이티브에서 해서, 화면이 꺼지거나 앱이 뒤로 가도 이어져요.
+   무게는 [시각, g] 묶음으로 오고, 앱이 뒤에 있던 동안 쌓인 건 돌아올 때 한꺼번에 와서 원래 시각으로 다시 넣어요.
+   브라우저에서는 위의 Web Bluetooth(scBle)를 그대로 써요. */
+const scNat = () => { const N = window.JanjanNative; return N && N.scale ? N.scale : null; };
+const SC_FILL = 200;   // 네이티브는 0.5g 넘게 바뀌거나 1초마다만 보내요. 그 사이는 앞 무게 그대로였으니 200ms 간격으로 채워서 안정 판정이 브라우저와 같게 해요
+function scNatFeed(samples) {
+  if (!SC.nat || !Array.isArray(samples)) return;
+  for (const x of samples) {
+    const t = Number(x && x[0]), g = Number(x && x[1]);
+    if (!(t > 0) || !isFinite(g)) continue;
+    const p = SC.natLast;
+    if (p && t <= p[0]) continue;   // 이미 넣은 무게
+    if (p && t - p[0] <= SC_GAP) for (let u = p[0] + SC_FILL; u < t; u += SC_FILL) scFeed(p[1], u);
+    SC.natLast = [t, g]; SC.gotAt = t; scFeed(g, t);
+  }
+}
+function scNatStatus(s) {   // 네이티브 연결 상태: connecting | connected | retry | off
+  if (s.mac) SC.natSaved = {mac:s.mac, name:s.name || ''};
+  if (!SC.nat) return;
+  const was = SC.conn;
+  SC.drops = s.drops || 0; SC.lastUp = s.lastUp || 0;
+  if (s.state === 'connecting') { SC.natBusy = true; SC.msg = '연결하는 중이에요…'; }
+  else if (s.state === 'connected') {
+    SC.natBusy = false; SC.conn = 'ble'; SC.retry = 0; SC.hint = false;
+    if (was !== 'ble') {
+      SC.msg = was === 'retry' ? '다시 연결했어요. 끊긴 동안 바뀐 무게도 이어서 봐요' : '연결했어요. 빈 잔을 올려 주세요';
+      scLog(was === 'retry' ? `다시 연결 (${s.retry || SC.retry || 1}번째)` : '연결'); scWake(true);
+      if (was !== 'retry') setTimeout(() => { if (SC.nat && SC.conn === 'ble' && !SC.gotAt) { SC.hint = true; scPaint(true); } }, 4000);
+    }
+  } else if (s.state === 'retry') {
+    SC.natBusy = false;
+    if (was === 'ble') scLog('연결 끊김');
+    SC.conn = 'retry'; SC.retry = s.retry || 0;
+    SC.msg = SC.retry ? `저울 연결이 끊겼어요. 다시 연결하는 중이에요 (${SC.retry}번째)` : '저울 연결이 끊겼어요. 다시 연결하는 중이에요…';
+  } else if (s.state === 'off') {
+    SC.nat = false; scOff();
+    SC.msg = {gaveup:'저울을 다시 찾지 못했어요. 저울이 켜져 있는지 보고 다시 연결해 주세요', 'bt-off':'블루투스가 꺼져 있어요. 켜고 다시 연결해 주세요',
+      perm:'블루투스 권한이 없어서 연결하지 못했어요', error:'연결하지 못했어요. 다시 해 주세요'}[s.reason] || '';
+  }
+}
+function scNatErr(e) {
+  const code = e && e.code;
+  SC.msg = code === 'perm' ? '블루투스 권한을 허용해야 저울에 연결할 수 있어요' : code === 'bt-off' ? '블루투스가 꺼져 있어요. 켜고 다시 해 주세요'
+    : code === 'no-bt' ? '이 휴대폰은 블루투스 저울을 쓸 수 없어요' : '연결하지 못했어요. 저울이 켜져 있는지 보고 다시 해 주세요';
+  toast(SC.msg);
+}
+async function scNatPerm(N) {
+  const p = await N.permission();
+  if (p && p.granted) return true;
+  SC.msg = '블루투스 권한을 허용해야 저울에 연결할 수 있어요. 설정 → 애플리케이션 → 잔잔 → 권한에서 켤 수 있어요'; toast(SC.msg);
+  return false;
+}
+function scNatHook() { const N = scNat(); if (!N || SC.natHooked) return; SC.natHooked = true; N.onWeight(scNatFeed); N.onStatus(s => { scNatStatus(s || {}); scPaint(true); }); }
+async function scNatConnect(pick) {   // pick: 목록에서 고른 저울 {mac, name}. 없으면 기억한 저울로 바로, 기억한 것도 없으면 찾기
+  const N = scNat(); if (!N || SC.natBusy) return;
+  if (!pick && !(SC.natSaved && SC.natSaved.mac)) { scNatScan(); return; }
+  SC.natBusy = true; SC.msg = '연결하는 중이에요…'; scPaint(true);
+  let ok = false;
+  try {
+    if (!(await scNatPerm(N))) return;
+    scOff(); scNatHook(); SC.nat = true; SC.natBusy = true; SC.msg = '연결하는 중이에요…';
+    await N.connect(pick || {});
+    if (pick) SC.natSaved = {mac:pick.mac, name:pick.name || ''};
+    ok = true;
+    setTimeout(() => { if (SC.nat && SC.natBusy && !SC.conn) { SC.natBusy = false; scPaint(true); } }, 20000);
+  } catch (e) { SC.nat = false; scNatErr(e); }
+  finally { if (!ok) SC.natBusy = false; scPaint(true); }
+}
+async function scNatScan() {   // 근처 저울 찾기 (이름에 TIMEMORE·Dot·TES017, 또는 FFF0 서비스). 고르면 그 저울을 기억해요
+  const N = scNat(); if (!N || SC.natBusy) return;
+  SC.natBusy = true; SC.found = null; SC.msg = '저울을 찾는 중이에요… 저울을 켜서 휴대폰 가까이 두세요'; scPaint(true);
+  try {
+    if (!(await scNatPerm(N))) return;
+    SC.found = await N.scan(6);
+    SC.msg = SC.found.length ? '' : '저울을 못 찾았어요. 저울을 켜고 휴대폰 가까이 둔 뒤 다시 찾아 주세요';
+  } catch (e) { scNatErr(e); }
+  finally { SC.natBusy = false; scPaint(true); }
+}
+if (scNat()) {   // 앱을 다시 열었는데 저울이 아직 붙어 있으면(서비스는 그대로 돌아요) 이어서 받아요
+  scNat().state().then(s => {
+    if (s && s.state && s.state !== 'off' && !SC.conn) { SC.nat = true; scNatStatus(s); }
+    else if (s) scNatStatus(s);
+    scNatHook(); scPaint(true);
+  }).catch(() => scNatHook());
 }
 function scSim() {   // 가상 저울: 저울 없이 흐름을 시험해요
   scOff(); SC.conn = 'sim'; SC.sim = 0; SC.simGap = 0; SC.msg = '가상 저울이에요. 아래 버튼으로 시험해 보세요'; scWake(true);
@@ -4317,9 +4410,14 @@ STEPS.scale = {
     let ds = scDrinks();
     if (dk && !ds.some(x => x.key === dk.key || x.name === dk.name)) ds = [dk, ...ds];   // 목록에서 고른 음료도 칩으로 보여 줘요
     const chips = `<div class="chips">${off ? '' : `<button class="chip" data-a="sc-drink" data-v="" aria-pressed="${!dk}">자동 (잔 무게로)</button>`}${ds.map(x => `<button class="chip" data-a="sc-drink" data-v="${esc(x.key)}" aria-pressed="${!!(dk && (dk.key === x.key || dk.name === x.name))}">${esc(x.name)}</button>`).join('')}<button class="chip" data-a="sc-pick">다른 음료 찾기…</button></div>`;
-    const ble = !!navigator.bluetooth;
-    const connect = SC.conn ? '' : `<div class="btn-row" style="margin-top:20px"><button class="btn sec" data-a="sc-sim">가상 저울로 시험</button><button class="btn" data-a="sc-ble"${ble ? '' : ' disabled'}>저울 연결</button></div>` +
-      (ble ? '' : '<p class="disc">이 브라우저는 블루투스 연결을 못 해요(아이폰 Safari 등). 안드로이드 Chrome이나 PC Chrome에서 열어 주세요.</p>');
+    const nat = !!scNat(), ble = nat || !!navigator.bluetooth, saved = nat && SC.natSaved && SC.natSaved.mac ? SC.natSaved : null;
+    const connect = SC.conn ? '' : `<div class="btn-row" style="margin-top:20px"><button class="btn sec" data-a="sc-sim">가상 저울로 시험</button><button class="btn" data-a="sc-ble"${ble && !SC.natBusy ? '' : ' disabled'}>${SC.natBusy ? '잠깐만요…' : '저울 연결'}</button></div>` +
+      (ble ? '' : '<p class="disc">이 브라우저는 블루투스 연결을 못 해요(아이폰 Safari 등). 안드로이드 Chrome이나 PC Chrome에서 열어 주세요.</p>') +
+      (nat && SC.msg ? `<p class="disc">${esc(SC.msg)}</p>` : '') +
+      (nat && SC.found ? `<h2 class="sec" style="margin-top:24px">저울 고르기<small>${SC.found.length ? '눌러서 연결해요' : '못 찾았어요'}</small></h2>` +
+        (SC.found.length ? `<div class="list">${SC.found.map(x => `<button class="li" data-a="sc-nat-pick" data-v="${esc(x.mac)}" data-n="${esc(x.name || '')}">${esc(x.name || '이름 없는 저울')}<span class="li-n">${x.rssi > -70 ? '가까워요' : x.rssi > -85 ? '조금 멀어요' : '멀어요'}</span>${I.chev}</button>`).join('')}</div>` : '') +
+        `<div class="chips" style="margin-top:12px"><button class="chip" data-a="sc-nat-scan"${SC.natBusy ? ' disabled' : ''}>다시 찾기</button></div>` : '') +
+      (nat && saved && !SC.found ? `<button class="txt-btn" data-a="sc-nat-scan"${SC.natBusy ? ' disabled' : ''}>다른 저울 고르기 (지금: ${esc(saved.name || '기억한 저울')})</button>` : '');
     const tn = S.records.filter(r => r.scale && !r.demo && dayKey(r.t) === dayKey(now));   // 오늘 밤(새벽 5시까지) 잔 받침 기록
     const alcG = tn.reduce((a, r) => a + (r.alc || 0), 0), mlAll = tn.reduce((a, r) => a + (r.ml || 0), 0), last = tn.length ? Math.max(...tn.map(r => r.tEnd || r.t)) : 0;
     const hour = scSipAlc(tn, now - H) / SOJU_G, fast = !off && hour >= 4;
@@ -4396,8 +4494,10 @@ Object.assign(ACT, {
     else if (x) { SC.drink = x; toast(`${x.name}(으)로 잴게요`); }
     d.forRec = null; d.sel = null; goBack();
   },
-  'sc-ble': () => scBle(),
-  'sc-tare': async () => { if (SC.w != null && SC.w > 30 && !confirm('저울에 뭔가 올라가 있어요(' + fmt1(SC.w) + 'g). 그대로 영점을 맞추면 그 무게가 0g이 돼요. 계속할까요?')) return; await scCmd(...SC_TARE, []); SC.buf = []; SC.st = null; toast('영점을 맞췄어요'); },
+  'sc-ble': () => (scNat() ? scNatConnect() : scBle()),   // 앱이면 네이티브 연결, 브라우저면 Web Bluetooth
+  'sc-nat-scan': () => scNatScan(),
+  'sc-nat-pick': el => scNatConnect({mac:el.dataset.v, name:el.dataset.n || ''}),
+  'sc-tare': async () => { if (SC.w != null && SC.w > 30 && !confirm('저울에 뭔가 올라가 있어요(' + fmt1(SC.w) + 'g). 그대로 영점을 맞추면 그 무게가 0g이 돼요. 계속할까요?')) return; if (SC.nat) { const N = scNat(); try { if (!N || !(await N.tare()).ok) { toast('저울이 연결된 뒤에 다시 눌러 주세요'); return; } } catch (e) { return; } } else await scCmd(...SC_TARE, []); SC.buf = []; SC.st = null; toast('영점을 맞췄어요'); },
   'sc-sim': () => scSim(),
   'sc-off': () => { scOff(); SC.msg = ''; scPaint(true); },
   'sc-sv': el => {   // 가상 저울: 소주잔 빈 잔 70g·가득 115g / 하이볼잔 빈 잔 320g·가득 570g
