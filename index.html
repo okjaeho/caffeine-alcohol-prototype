@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta name="janjan-build" content="2026-12-04T08:49:37Z">
+<meta name="janjan-build" content="2026-12-04T09:05:49Z">
 <title>잔잔</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4383,8 +4383,11 @@ async function scNatScan() {   // 근처 저울 찾기 (이름에 TIMEMORE·Dot�
   SC.natBusy = true; SC.found = null; SC.msg = '저울을 찾는 중이에요… 저울을 켜서 휴대폰 가까이 두세요'; scPaint(true);
   try {
     if (!(await scNatPerm(N))) return;
-    SC.found = await N.scan(6);
-    SC.msg = SC.found.length ? '' : '저울을 못 찾았어요. 저울을 켜고 휴대폰 가까이 둔 뒤 다시 찾아 주세요';
+    SC.found = await N.scan(10);
+    SC.msg = SC.found.fallback ? '저울 이름이 안 보여서 주변 기기를 다 보여 드려요. TIMEMORE·Dot 같은 이름이나 ‘가까워요’로 뜬 기기를 골라 주세요'
+      : SC.found.length ? ''
+      : !SC.found.seen ? '주변 블루투스 기기가 하나도 안 보여요. 휴대폰 설정에서 위치(GPS)를 켜고, 앱 권한에서 ‘근처 기기’를 허용한 뒤 다시 찾아 주세요'
+      : `주변 기기 ${SC.found.seen}개를 봤지만 저울은 없었어요. 저울을 켜고(화면에 숫자가 보이게) 휴대폰 가까이 둔 뒤 다시 찾아 주세요. 휴대폰 타임모어 앱은 닫아 주세요`;
   } catch (e) { scNatErr(e); }
   finally { SC.natBusy = false; scPaint(true); }
 }
