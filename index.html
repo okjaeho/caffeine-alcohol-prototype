@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta name="janjan-build" content="2026-12-04T09:05:49Z">
+<meta name="janjan-build" content="2026-12-10T06:43:52Z">
 <title>잔잔</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4260,8 +4260,17 @@ function scParse(chunk) {   // 알림이 잘려 와도 이어 붙여서 읽어�
 async function scBle() {
   if (!navigator.bluetooth) { toast('이 브라우저는 블루투스 연결을 못 해요. 안드로이드 Chrome이나 PC Chrome에서 열어 주세요'); return; }
   let dev;
-  try { dev = await navigator.bluetooth.requestDevice({acceptAllDevices:true, optionalServices:[DOT_SVC]}); }
-  catch (e) { return; }   // 고르기 창을 닫음
+  try {
+    if (navigator.bluetooth.getAvailability && !(await navigator.bluetooth.getAvailability())) { toast('휴대폰 블루투스가 꺼져 있어요. 켜고 다시 눌러 주세요'); return; }
+    dev = await navigator.bluetooth.requestDevice({acceptAllDevices:true, optionalServices:[DOT_SVC]});
+  } catch (e) {   // 고르기 창을 그냥 닫았으면 조용히, 그 밖의 이유면 알려 드려요(전에는 조용히 멈춰서 '버튼이 안 먹는' 것처럼 보였어요)
+    const m = String((e && e.message) || e);
+    if (e && e.name === 'NotFoundError' && /cancel/i.test(m)) return;
+    SC.msg = e && (e.name === 'SecurityError' || e.name === 'NotAllowedError')
+      ? 'Chrome이 블루투스를 쓰지 못하게 막혀 있어요. 휴대폰 설정 → 애플리케이션 → Chrome → 권한에서 ‘근처 기기’(또는 위치)를 허용하고, 위치(GPS)도 켠 뒤 다시 눌러 주세요'
+      : '블루투스 창을 열지 못했어요 (' + m.slice(0, 80) + '). 휴대폰 위치(GPS)와 블루투스를 켜고 다시 눌러 주세요';
+    scPaint(true); toast('블루투스 연결을 시작하지 못했어요'); return;
+  }
   scOff(); SC.dev = dev; SC.msg = '연결하는 중이에요…'; scPaint(true);
   dev.addEventListener('gattserverdisconnected', () => scLost(dev));
   if (await scLink(dev)) {
@@ -4418,7 +4427,7 @@ STEPS.scale = {
     const nat = !!scNat(), ble = nat || !!navigator.bluetooth, saved = nat && SC.natSaved && SC.natSaved.mac ? SC.natSaved : null;
     const connect = SC.conn ? '' : `<div class="btn-row" style="margin-top:20px"><button class="btn sec" data-a="sc-sim">가상 저울로 시험</button><button class="btn" data-a="sc-ble"${ble && !SC.natBusy ? '' : ' disabled'}>${SC.natBusy ? '잠깐만요…' : '저울 연결'}</button></div>` +
       (ble ? '' : '<p class="disc">이 브라우저는 블루투스 연결을 못 해요(아이폰 Safari 등). 안드로이드 Chrome이나 PC Chrome에서 열어 주세요.</p>') +
-      (nat && SC.msg ? `<p class="disc">${esc(SC.msg)}</p>` : '') +
+      (SC.msg && !SC.conn ? `<p class="disc">${esc(SC.msg)}</p>` : '') +
       (nat && SC.found ? `<h2 class="sec" style="margin-top:24px">저울 고르기<small>${SC.found.length ? '눌러서 연결해요' : '못 찾았어요'}</small></h2>` +
         (SC.found.length ? `<div class="list">${SC.found.map(x => `<button class="li" data-a="sc-nat-pick" data-v="${esc(x.mac)}" data-n="${esc(x.name || '')}">${esc(x.name || '이름 없는 저울')}<span class="li-n">${x.rssi > -70 ? '가까워요' : x.rssi > -85 ? '조금 멀어요' : '멀어요'}</span>${I.chev}</button>`).join('')}</div>` : '') +
         `<div class="chips" style="margin-top:12px"><button class="chip" data-a="sc-nat-scan"${SC.natBusy ? ' disabled' : ''}>다시 찾기</button></div>` : '') +
