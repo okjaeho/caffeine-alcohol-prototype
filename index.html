@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta name="janjan-build" content="2026-12-10T06:59:32Z">
+<meta name="janjan-build" content="2026-12-10T07:02:18Z">
 <title>잔잔</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4429,7 +4429,7 @@ STEPS.scale = {
     if (dk && !ds.some(x => x.key === dk.key || x.name === dk.name)) ds = [dk, ...ds];   // 목록에서 고른 음료도 칩으로 보여 줘요
     const chips = `<div class="chips">${off ? '' : `<button class="chip" data-a="sc-drink" data-v="" aria-pressed="${!dk}">자동 (잔 무게로)</button>`}${ds.map(x => `<button class="chip" data-a="sc-drink" data-v="${esc(x.key)}" aria-pressed="${!!(dk && (dk.key === x.key || dk.name === x.name))}">${esc(x.name)}</button>`).join('')}<button class="chip" data-a="sc-pick">다른 음료 찾기…</button></div>`;
     const nat = !!scNat(), ble = nat || !!navigator.bluetooth, saved = nat && SC.natSaved && SC.natSaved.mac ? SC.natSaved : null;
-    const connect = SC.conn ? '' : `<div class="btn-row" style="margin-top:20px"><button class="btn sec" data-a="sc-sim">가상 저울로 시험</button><button class="btn" data-a="sc-ble"${ble && !SC.natBusy ? '' : ' disabled'}>${SC.natBusy ? '잠깐만요…' : '저울 연결'}</button></div>` +
+    const connect = SC.conn ? '' : `<div class="btn-row" style="margin-top:20px"><button class="btn" data-a="sc-ble"${ble && !SC.natBusy ? '' : ' disabled'}>${SC.natBusy ? '잠깐만요…' : '저울 연결'}</button></div><button class="txt-btn" data-a="sc-sim" style="font-size:13px;color:var(--ink-3)">가상 저울로 시험</button>` +
       (ble ? '' : '<p class="disc">이 브라우저는 블루투스를 못 써요. Android Chrome이나 PC Chrome으로 열어 주세요.</p>') +
       (SC.msg && !SC.conn ? `<p class="disc">${esc(SC.msg)}</p>` : '') +
       (nat && SC.found ? `<h2 class="sec" style="margin-top:24px">저울 고르기<small>${SC.found.length ? '눌러서 연결해요' : '못 찾았어요'}</small></h2>` +
